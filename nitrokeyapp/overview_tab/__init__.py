@@ -1,9 +1,7 @@
 import logging
 import shutil
 
-from fido2.client import DefaultClientDataCollector, Fido2Client
-from nitrokey.trussed import Transport, TrussedDevice
-from nitrokey.trussed._connection.ctaphid import CtapHidConnection
+from nitrokey.trussed import Transport
 from nitrokey.trussed.admin_app import InitStatus
 from PySide6.QtCore import QThread, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
@@ -13,7 +11,7 @@ from nitrokeyapp.common_ui import CommonUi
 from nitrokeyapp.device_data import DeviceData
 from nitrokeyapp.qt_utils_mix_in import QtUtilsMixIn
 from nitrokeyapp.update import UpdateResult, UpdateStatus
-from nitrokeyapp.utils import get_transport, instantiate_device_on_new_channel_hid
+from nitrokeyapp.utils import get_transport
 from nitrokeyapp.worker import Worker
 
 from .worker import OverviewWorker
@@ -151,20 +149,12 @@ class OverviewTab(QtUtilsMixIn, QWidget):
             self.ui.btn_check_authenticity.setEnabled(True)
             transport = get_transport()
             if transport == Transport.CTAPHID:
-                self.data = instantiate_device_on_new_channel_hid(self.data)
-                assert isinstance(self.data._device, TrussedDevice)
-                assert isinstance(self.data._device.connection, CtapHidConnection)
-                fido2_client = Fido2Client(
-                    device=self.data._device.connection.device,
-                    client_data_collector=DefaultClientDataCollector(origin="https://example.com"),
-                )
-                if not (fido2_client._backend.info.options.get("makeCredUvNotRqd", False)):
+                if not self.data.make_cred_uv_not_rqd:
                     self.ui.btn_check_authenticity.setEnabled(False)
                     self.ui.btn_check_authenticity.setToolTip(
                         "Please update firmware or disable always UV to continue"
                     )
-
-            if not (transport == Transport.CTAPHID or _windows_client_available()):
+            elif not _windows_client_available():
                 self.ui.btn_check_authenticity.setEnabled(False)
                 self.ui.btn_check_authenticity.setToolTip("Unable to communicate for FIDO commands")
 
